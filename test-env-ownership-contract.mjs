@@ -4,13 +4,17 @@ import test from 'node:test';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('env setup never depends on a preliminary deploy or matching owner', async () => {
+test('env setup separates direct dev/unclaimed-draft writes from claimed/live app:env approval', async () => {
   const source = await read('syfo-webdev/SKILL.md');
   const env = source.split('## Website environment variables')[1].split('## Existing unified')[0];
-  assert.match(env, /Developer Agent may save dev or prod variables/);
-  assert.match(env, /before\nhuman ownership is established/);
+  assert.match(env, /directly save `dev` variables/);
+  assert.match(env, /unclaimed, never-deployed draft/);
+  assert.match(env, /hosted_app_prod_env_approval_required/);
+  assert.match(env, /syfo action describe app:env/);
+  assert.match(env, /syfo action prepare .*app:env/);
+  assert.match(env, /only variable names and `add`\/`update` tags/);
   assert.match(env, /Prod reads remain masked/);
-  assert.match(env, /Older servers may still require/);
+  assert.match(env, /Older servers may\s+still require/);
   assert.doesNotMatch(env, /only when.*owned by|Owner-owned developer Agents may set/);
   assert.match(env, /references\/ownership-and-permissions\.md/);
 });

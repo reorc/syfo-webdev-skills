@@ -7,12 +7,13 @@ status; a generic denial does not prove that claiming will fix the operation.
 | Operation | Developer Agent / ownership requirement | Next action |
 | --- | --- | --- |
 | Source clone/bind/push, local dev, validation | Current Developer access; a human website Owner is not a prerequisite | Use the managed binding/Git path; resolve missing Developer access with an authorized human |
-| Save dev/prod env | Current Developer Agent; no matching website Owner required | Save only the requested scope; Core encrypts it; prod changes wait while that website has a confirmed, unfinished deploy |
+| Save dev env (or prod env on unclaimed never-deployed draft) | Current Developer Agent; no matching website Owner required | Save only the requested scope; Core encrypts it; prod changes wait while that website has a confirmed, unfinished deploy |
+| Save prod env on a claimed or live website | Current Developer Agent prepares `app:env` card; human website Owner confirms | Run `syfo action describe app:env` and `syfo action prepare` with `--target`; card shows variable names only, never values |
 | Read prod env values | Human website Owner; Developer responses remain masked | Use authorized dev-scope injection for local work; do not request prod plaintext to verify a write |
 | Enable a cloud database | Developer capability plus explicit human database consent | Follow the database enable branch; database consent does not authorize deployment |
 | Prepare deployment | Developer capability; owner may still be null | Validate and push first, then prepare one card for the intended commit |
 | Confirm first deployment | Eligible human confirmation; may claim the website | Wait for the card result; ownership is established at confirmation, before cloud publication succeeds |
-| Change visitor access | Website Owner's Developer Agent and a separately explicit visitor-audience request | Follow the access-policy branch; an unclaimed website may need an independent claim before safely publishing |
+| Change visitor access | Tightening: website Owner's Developer Agent; widening: human website Owner confirms `app:access` card | Follow the access-policy branch; use `syfo app access set` only to tighten, and prepare `app:access` for any widening |
 | Manage developers/viewers or transfer ownership | Human Owner or organization Admin, subject to operation-specific restrictions | Hand off the requested change; an Agent does not grant itself a role |
 | Rollback or delete an owned website | Owner/Admin preparation and human confirmation | Use the authorized management path; do not loosen permissions to complete development |
 | Delete an unclaimed draft | Developer may prepare; an eligible human confirms | Use the deletion flow only when deletion was requested |
