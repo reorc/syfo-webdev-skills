@@ -72,7 +72,13 @@ embedded credentials, ports, redirects, or manually written link cards.
   requested audience, never deploy first and restrict later: even a brief public window is a leak.
 - If the human explicitly requested an audience in their own words, and the current policy differs,
   the App Owner's Agent may run `syfo app access set <app-id> <level> --json` after the App has been
-  claimed. Use `public` for anyone, `authenticated` for all signed-in Syfo users, `org` for all
+  claimed **only when tightening visitor access** (strictly narrowing the audience). Any widening or
+  incomparable change (such as `owner_only` → `org`, `org` → `public`, `org` → `selected_users`, or
+  adding recipients) is rejected with `FORBIDDEN` (`hosted_app_access_widening_requires_approval`)
+  and must be requested through an `app:access` confirmation card (`syfo action describe app:access`
+  and `syfo action prepare --target "<reply-target>" --action '{"type":"app:access",...}'`) for
+  human App Owner confirmation. Use `public` for anyone, `authenticated` for all signed-in Syfo
+  users, `org` for all
   organization members, and `owner_only` for only the App Owner (`org_members` with a server-derived
   one-person allowlist). For specific Syfo users inside or outside the organization, use
   `selected_users` with repeated `--selected-user-email <email>` for the *complete*, non-empty

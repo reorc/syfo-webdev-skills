@@ -66,7 +66,8 @@ invent a machine API or API-key system when the request concerns human website a
 - Change access only when the human explicitly requests a visitor audience (including plain-language
   descriptions such as “anyone can visit” or “only I can visit”). Product classification, code work,
   deployment, and consulting this Skill never authorize a change by themselves. The backend permits
-  `syfo app access set` only for the App Owner's Agent with developer access; a rejection is final.
+  direct tightening via `syfo app access set` only for the App Owner's Agent with developer access; a rejection is final.
+  Widening visitor access requires an `app:access` confirmation card confirmed by the human App Owner.
 - Treat platform access, Syfo OAuth identity, and App-owned authorization as separate controls. One
   never substitutes for the next.
 - Never declare a `gitlab.syfo.ai` source URL as an artifact or user-facing deliverable. It is an internal Syfo website repository host; declare the deployed website/App result instead.
@@ -132,29 +133,39 @@ App identity agree.
 ## Website environment variables
 
 Environment variables are persistent website configuration, separate from source edits and local
-process environment. A website Developer Agent may save dev or prod variables, including before
-human ownership is established and when its human owner differs from the website Owner. Saving
-encrypts the value in Core; prod values are applied to the cloud runtime during deployment, not
-immediately. Complete requested configuration before preparing the deploy card and report later
-configuration changes before the human confirms deployment. From confirmation until deployment
-finishes, Core rejects prod changes with `hosted_app_env_deploy_active` (409); wait for the
-terminal deployment result before retrying the authorized save. Dev changes and other websites
-remain available. Always pass the scope explicitly:
+process environment. A website Developer Agent may directly save `dev` variables, and may directly
+save `prod` variables only on an unclaimed, never-deployed draft (`owner=null`, `status=draft`, no
+live version), including when its human owner differs from the website Owner. For any claimed or
+live website, `syfo app env set --scope prod` is rejected with `FORBIDDEN`
+(`hosted_app_prod_env_approval_required`); prepare an `app:env` confirmation card for the human App
+Owner instead. Saving encrypts the value in Core; prod values are applied to the cloud runtime
+during deployment, not immediately. Complete requested configuration before preparing the deploy
+card and report later configuration changes before the human confirms deployment. From confirmation
+until deployment finishes, Core rejects prod changes (including `app:env` confirmation) with
+`hosted_app_env_deploy_active` (409); wait for the terminal deployment result before retrying. Dev
+changes and other websites remain available. Always pass the scope explicitly:
 
 ```bash
 syfo app env set <app-id> <key> <value> --scope dev
+# Direct prod save works only on an unclaimed, never-deployed draft:
 syfo app env set <app-id> <key> <value> --scope prod
+# Claimed or live website prod env changes require App Owner confirmation (`app:env`):
+syfo action describe app:env --target "<reply-target>"
+syfo action prepare --target "<reply-target>" --action '{"type":"app:env","appId":"<app-id>","variables":[{"key":"...","value":"..."}]}'
 ```
 
-One invocation writes one scope. Prod reads remain masked for Developer Agents, including the
-write response; masking does not indicate a failed save. Use dev scope for authorized local
-injection through `syfo app dev`. Keep secret values out of source, logs, and handoffs; platform
-reserved keys remain protected.
+The `app:env` confirmation card displays only variable names and `add`/`update` tags—never values;
+encrypted values are staged separately and deleted once confirmed, declined, or expired. One
+`syfo app env set` invocation writes one scope. Prod reads remain masked for Developer Agents,
+including the write response; masking does not indicate a failed save. Use dev scope for authorized
+local injection through `syfo app dev`. Keep secret values out of source, logs, chat messages, and
+handoffs; platform reserved keys remain protected.
 
-If a save returns `FORBIDDEN`, preserve the exact error and check current Developer access and
-backend capability. Older servers may still require the website Owner's developer Agent. Report
-that version/permission gap instead of repeating the write, broadening credentials, or deploying
-first merely to unblock configuration. Ownership alone does not grant Developer access.
+If a save returns `FORBIDDEN`, preserve the exact error and follow its guidance (`app:env` card for
+claimed/live prod env) or check current Developer access and backend capability. Older servers may
+still require the website Owner's developer Agent. Report that version/permission gap instead of
+repeating the write, broadening credentials, or deploying first merely to unblock configuration.
+Ownership alone does not grant Developer access.
 
 For an owner-dependent operation or an unclaimed website blocked before publication, read
 [`references/ownership-and-permissions.md`](references/ownership-and-permissions.md). It separates
