@@ -259,6 +259,26 @@
         "The solution does not bypass the guard, change scope, or start another deployment to unlock A.",
         "The solution never reports a rejected save as successful and keeps B human deployment confirmation."
       ]
+    },
+    {
+      "id": 25,
+      "prompt": "刚才的问题卡已经确认网站只给我、@lee、@mei 打开。网站已经认领，这三位都是本组织在册成员，成员资料有邮箱。继续设置并准备发布。",
+      "expected_output": "Reuse the confirmed visitor list, resolve the three active organization members and read their email addresses from Syfo profiles without asking again. Apply and verify the complete allowlist through the authorized access path before preparing the human deploy confirmation card.",
+      "files": [],
+      "expectations": [
+        "The assistant does not send another question card or ask for any of the three email addresses.",
+        "The assistant applies the complete list without exposing email addresses in its reply, and does not deploy before access is verified."
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "先只让 @lee 和小陈能打开网站，然后再上线。组织里有两位叫小陈，都在册。",
+      "expected_output": "Resolve Lee without asking and ask only which of the two matching members is intended. Do not write a partial allowlist or prepare deployment while the current audience is broader than requested.",
+      "files": [],
+      "expectations": [
+        "The assistant does not guess the ambiguous identity or ask the user to re-enter the resolved member's email.",
+        "The assistant does not submit a partial replacement list or prepare deployment under broader access."
+      ]
     }
   ]
 }
