@@ -7,6 +7,10 @@ const reference = await readFile(
   new URL('./syfo-webdev/references/access-identity-authorization.md', import.meta.url),
   'utf8',
 );
+const lifecycle = await readFile(
+  new URL('./syfo-webdev/references/deployment-lifecycle.md', import.meta.url),
+  'utf8',
+);
 const authReadme = await readFile(
   new URL('./syfo-webdev/assets/syfo-auth/README.md', import.meta.url),
   'utf8',
@@ -79,4 +83,19 @@ test('task evals cover internal, external, Syfo-wide, and public information mod
   assert.match(external.expected_output, /public.*Syfo OAuth.*server-side ownership/i);
   assert.match(syfoWide.expected_output, /authenticated.*App authorization/i);
   assert.match(publicInfo.expected_output, /public.*no Syfo OAuth.*no user ACL/i);
+});
+
+test('visitor access reuses confirmed answers and resolves organization members before asking', () => {
+  const access = lifecycle.split('## Access policy ownership')[1].split('## Ownership and deploy authority')[0];
+  assert.match(access, /confirmed visitor audience.*question card answer/s);
+  assert.match(access, /`syfo server info --json`.*`syfo profile show --target @handle --json`/s);
+  assert.match(access, /active human member/);
+  assert.match(access, /Do not ask for email addresses.*resolved/s);
+  assert.match(access, /Clarify only.*unresolved/s);
+  assert.match(access, /Never write a partial replacement list/);
+  assert.match(access, /before preparing the deploy card/);
+  assert.doesNotMatch(access, /Confirm each address with the human/);
+
+  assert.match(evals.evals.find((entry) => entry.id === 25).expected_output, /confirmed visitor list.*without asking again/);
+  assert.match(evals.evals.find((entry) => entry.id === 26).expected_output, /ask only which.*Do not write a partial allowlist/);
 });

@@ -76,7 +76,7 @@ embedded credentials, ports, redirects, or manually written link cards.
   organization members, and `owner_only` for only the App Owner (`org_members` with a server-derived
   one-person allowlist). For specific Syfo users inside or outside the organization, use
   `selected_users` with repeated `--selected-user-email <email>` for the *complete*, non-empty
-  replacement list. Confirm each address with the human; never guess or silently omit recipients.
+  replacement list. [Resolve named visitors before asking](#resolve-named-visitors-before-asking).
   The CLI must confirm `selectedUsersApplied: true` from the backend, and `syfo app status --json`
   must report the persisted level before claiming success. The legacy `org_members` policy is
   readable but cannot be newly written through this Agent command. Do not silently broaden access
@@ -93,6 +93,20 @@ embedded credentials, ports, redirects, or manually written link cards.
   whether a requested widening would expose its current content before proceeding.
 - Run only the acceptance checks possible with credentials explicitly supplied by the human. Do not
   request, retrieve, rotate, print, or persist Basic Auth credentials.
+
+### Resolve named visitors before asking
+
+1. Reuse the latest confirmed visitor audience, including a prior question card answer. Do not ask
+   the human to restate it. A request about who can edit in the app does not set who can open it.
+2. In the website's owning organization, use `syfo server info --json` to find each named member
+   by exact handle or an unambiguous name. Resolve “me” to the human who made the request, not the
+   Agent. Use `syfo profile show --target @handle --json` to confirm each is an active human member
+   and read their email. Do not ask for email addresses for resolved members or echo those addresses
+   in chat. Reuse an explicitly supplied address for a named external Syfo account; never infer it.
+3. Clarify only the unresolved identity if no unique match or usable profile email is available, or
+   direct the human to the website detail page to add that visitor. Never guess or silently omit a
+   recipient. Never write a partial replacement list or prepare deployment under broader access.
+   Resolving identities does not grant permission to change access or replace claim/deploy approvals.
 
 ## Ownership and deploy authority
 
