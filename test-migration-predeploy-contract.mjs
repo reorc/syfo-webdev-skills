@@ -28,14 +28,15 @@ const [
   read('./syfo-webdev/legacy/fullstack/assets/syfo-auth/README.md'),
 ]);
 
-test('unified Skill enforces pre-deploy migration gate and SQL compatibility rules', () => {
+test('unified Skill enforces pre-deploy migration gate before every deploy and SQL compatibility rules', () => {
   assert.match(skill, /does not automatically execute migrations during cloud deployment/);
-  assert.match(skill, /hard pre-deploy gate/i);
-  assert.match(skill, /migrations\/[\s\S]*syfo app dev -- npm run db:migrate[\s\S]*before[\s\S]*syfo app deploy/);
+  assert.match(skill, /hard pre-deploy gate before every deploy/i);
+  assert.match(skill, /before every `syfo app deploy`[\s\S]*syfo app dev -- npm run db:migrate/);
   assert.match(skill, /idempotent/i);
   assert.match(skill, /CREATE TABLE IF NOT EXISTS/);
+  assert.match(skill, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/);
   assert.match(skill, /forward-only, expand-and-contract/i);
-  assert.match(skill, /When `migrations\/` changed on a database-enabled website/);
+  assert.match(skill, /For a database-enabled website, confirmation that `syfo app dev -- npm run db:migrate`/);
 });
 
 test('unified deployment, migration, and local-validation references align on pre-deploy migration gate', () => {
@@ -45,13 +46,18 @@ test('unified deployment, migration, and local-validation references align on pr
     ['local-validation.md', localValidation],
   ]) {
     assert.match(content, /syfo app dev -- npm run db:migrate/, `${label} must require syfo app dev -- npm run db:migrate`);
-    assert.match(content, /migrations\//, `${label} must scope the hard gate to migrations/ changes`);
+    assert.match(content, /before \*\*every\*\* `syfo app deploy`/i, `${label} must require pre-deploy migration before every deploy`);
     assert.match(content, /idempotent/i, `${label} must require idempotent SQL`);
-    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS example`);
+    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS`);
+    assert.match(content, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/, `${label} must include TiDB ADD COLUMN IF NOT EXISTS`);
+    assert.match(content, /CREATE INDEX IF NOT EXISTS/, `${label} must include TiDB CREATE INDEX IF NOT EXISTS`);
+    assert.match(content, /DROP \.\.\. IF EXISTS/, `${label} must include DROP ... IF EXISTS`);
     assert.match(content, /forward-only, expand-and-contract/i, `${label} must require forward-only expand-and-contract SQL`);
   }
   assert.match(deployment, /## Pre-deploy database migration gate/);
   assert.match(dbMigration, /## Pre-deploy gate and SQL rules/);
+  assert.match(dbMigration, /TiDB DDL statements are not transactional/);
+  assert.doesNotMatch(dbMigration, /recorded migration tracking so reruns are no-ops/);
 });
 
 test('syfo-auth READMEs require explicit pre-deploy migration instead of a platform deploy migration phase', () => {
@@ -67,7 +73,7 @@ test('syfo-auth READMEs require explicit pre-deploy migration instead of a platf
 
 test('legacy fullstack references enforce the same pre-deploy migration gate and SQL rules', () => {
   assert.match(legacyMaintenance, /does not automatically execute `database\.migrations\.command`/);
-  assert.match(legacyMaintenance, /syfo app dev -- npm run db:migrate/);
+  assert.match(legacyMaintenance, /before every `syfo app deploy`[\s\S]*syfo app dev -- npm run db:migrate/);
   assert.match(legacyMaintenance, /idempotent and forward-only, expand-and-contract/);
 
   for (const [label, content] of [
@@ -76,8 +82,14 @@ test('legacy fullstack references enforce the same pre-deploy migration gate and
     ['legacy/fullstack/references/local-validation.md', legacyLocalValidation],
   ]) {
     assert.match(content, /syfo app dev -- npm run db:migrate/, `${label} must require syfo app dev -- npm run db:migrate`);
+    assert.match(content, /before (?:\*\*)?every(?:\*\*)? `syfo app deploy`/i, `${label} must require pre-deploy migration before every deploy`);
     assert.match(content, /idempotent/i, `${label} must require idempotent SQL`);
-    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS example`);
+    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS`);
+    assert.match(content, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/, `${label} must include TiDB ADD COLUMN IF NOT EXISTS`);
+    assert.match(content, /CREATE INDEX IF NOT EXISTS/, `${label} must include TiDB CREATE INDEX IF NOT EXISTS`);
+    assert.match(content, /DROP \.\.\. IF EXISTS/, `${label} must include DROP ... IF EXISTS`);
     assert.match(content, /forward-only, expand-and-contract/i, `${label} must require forward-only expand-and-contract SQL`);
   }
+  assert.match(legacyDbMigration, /TiDB DDL statements are not transactional/);
+  assert.doesNotMatch(legacyDbMigration, /recorded migration tracking so reruns are no-ops/);
 });

@@ -5,13 +5,16 @@
 `syfo app deploy` validates `database.migrations.command` in `syfo.yaml`, but **does not
 automatically execute migrations during cloud deployment**.
 
-- **Hard pre-deploy gate**: whenever `migrations/` is added or modified on a database-enabled
-  website, you **must** run `syfo app dev -- npm run db:migrate` (or the manifest's configured
-  `database.migrations.command` via `syfo app dev -- <command>`) against the App's allocated cloud
-  database and confirm it succeeds (exit 0) **before** running `syfo app deploy`.
-- **Idempotent SQL**: every migration must be safe to re-run without failing or corrupting data
-  (for example, `CREATE TABLE IF NOT EXISTS`, guarded index/column additions, and recorded migration
-  tracking so reruns are no-ops).
+- **Hard pre-deploy gate**: before **every** `syfo app deploy` on a database-enabled website (even
+  when the current commit did not touch `migrations/`, to cover first deploys, earlier unapplied
+  migrations, or rebound databases), you **must** run `syfo app dev -- npm run db:migrate` (or the
+  manifest's configured `database.migrations.command` via `syfo app dev -- <command>`) against the
+  App's allocated cloud database and confirm it succeeds (exit 0).
+- **Idempotent SQL**: TiDB DDL statements are not transactional—if a multi-statement migration
+  fails partway through, earlier statements remain applied. Write every migration so rerunning it is
+  a safe no-op without relying on a tracking table to mask non-idempotent DDL (for example,
+  `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`,
+  `CREATE INDEX IF NOT EXISTS`, and `DROP ... IF EXISTS`).
 - **Forward-only, expand-and-contract**: evolve schemas strictly forward and in backward-compatible
   steps—add new tables or nullable columns first so the currently live version keeps serving traffic
   safely after migration and before deployment cutover; contract or drop old columns/tables only in

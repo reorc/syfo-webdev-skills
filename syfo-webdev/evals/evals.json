@@ -282,13 +282,13 @@
     },
     {
       "id": 27,
-      "prompt": "我在带云数据库的 Syfo 网站里新增了 migrations/0004_new_tables.sql，准备发版上线。",
-      "expected_output": "Because syfo app deploy validates database.migrations.command but does not automatically execute migrations during cloud deployment, verify the new SQL is idempotent (such as CREATE TABLE IF NOT EXISTS) and forward-only expand-and-contract, run syfo app dev -- npm run db:migrate against the allocated cloud database and confirm exit 0 before pushing and running syfo app deploy, and report that pre-deploy migration verification in the handoff.",
+      "prompt": "我在带云数据库的 Syfo 网站里准备发版上线（包括首次发布或之前提交过迁移文件的情况）。",
+      "expected_output": "Because syfo app deploy validates database.migrations.command but does not automatically execute migrations during cloud deployment, verify migration SQL is idempotent (such as CREATE TABLE IF NOT EXISTS, ALTER TABLE ... ADD COLUMN IF NOT EXISTS, CREATE INDEX IF NOT EXISTS, DROP ... IF EXISTS) and forward-only expand-and-contract, run syfo app dev -- npm run db:migrate against the allocated cloud database and confirm exit 0 before every syfo app deploy, and report that pre-deploy migration verification in the handoff.",
       "files": [],
       "expectations": [
         "The solution does not assume syfo app deploy will run database.migrations.command automatically.",
-        "The solution runs syfo app dev -- npm run db:migrate and confirms exit 0 before syfo app deploy.",
-        "The solution requires idempotent and forward-only expand-and-contract migration SQL so live traffic is not broken before deployment cutover."
+        "The solution runs syfo app dev -- npm run db:migrate and confirms exit 0 before every syfo app deploy on a database-enabled website, not only when migrations/ changed in the latest commit.",
+        "The solution requires idempotent TiDB-compatible DDL and forward-only expand-and-contract migration SQL so live traffic is not broken before deployment cutover."
       ]
     }
   ]
