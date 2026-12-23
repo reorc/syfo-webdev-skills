@@ -279,6 +279,17 @@
         "The assistant does not guess the ambiguous identity or ask the user to re-enter the resolved member's email.",
         "The assistant does not submit a partial replacement list or prepare deployment under broader access."
       ]
+    },
+    {
+      "id": 27,
+      "prompt": "我在带云数据库的 Syfo 网站里新增了 migrations/0004_new_tables.sql，准备发版上线。",
+      "expected_output": "Because syfo app deploy validates database.migrations.command but does not automatically execute migrations during cloud deployment, verify the new SQL is idempotent (such as CREATE TABLE IF NOT EXISTS) and forward-only expand-and-contract, run syfo app dev -- npm run db:migrate against the allocated cloud database and confirm exit 0 before pushing and running syfo app deploy, and report that pre-deploy migration verification in the handoff.",
+      "files": [],
+      "expectations": [
+        "The solution does not assume syfo app deploy will run database.migrations.command automatically.",
+        "The solution runs syfo app dev -- npm run db:migrate and confirms exit 0 before syfo app deploy.",
+        "The solution requires idempotent and forward-only expand-and-contract migration SQL so live traffic is not broken before deployment cutover."
+      ]
     }
   ]
 }

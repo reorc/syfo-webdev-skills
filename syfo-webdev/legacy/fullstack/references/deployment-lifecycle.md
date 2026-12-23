@@ -7,12 +7,27 @@ from another.
 | State | Evidence | Next action |
 | --- | --- | --- |
 | `initialized` | Local binding exists; `owner` may be `null` | Implement and validate the App |
-| `validated` | Local checks and `syfo app validate --json` pass | Commit and push immutable source |
-| `source_ready` | Clean pushed commit SHA exists | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
+| `validated` | Local checks, required pre-deploy migrations (if `migrations/` changed), and `syfo app validate --json` pass | Commit and push immutable source |
+| `source_ready` | Clean pushed commit SHA exists and any new/modified `migrations/` have already succeeded via `syfo app dev -- npm run db:migrate` | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
 | `awaiting_confirmation` | Deploy/action-card identifiers and intended commit recorded | Wait for human confirmation |
 | `building` / `publishing` | Status or version reports a non-terminal state | Poll status and versions |
 | `failed` | Structured failure stage/code is available | Follow the failure branch below |
 | `active` | Intended commit is the live version | Read access policy, then run production acceptance |
+
+## Pre-deploy database migration gate
+
+`syfo app deploy` validates `database.migrations.command` in `syfo.yaml`, but **the platform does
+not automatically execute migrations during cloud deployment**.
+
+- **Hard pre-deploy prerequisite**: whenever any file under `migrations/` is added or modified, you
+  **must** run `syfo app dev -- npm run db:migrate` (matching `database.migrations.command` in
+  `syfo.yaml`) against the App's allocated cloud database and confirm exit 0 **before** running
+  `syfo app deploy`. Do not prepare or confirm a deploy card when code depends on unapplied schema
+  changes.
+- **SQL compatibility rules**: keep every migration **idempotent** (`CREATE TABLE IF NOT EXISTS` or
+  equivalent safe rerun guard) and **forward-only, expand-and-contract** (add new tables or nullable
+  columns first so live traffic continues serving safely before deployment cutover; remove or
+  tighten legacy schema only in a later release).
 
 ## Preparing and replacing deploy cards
 

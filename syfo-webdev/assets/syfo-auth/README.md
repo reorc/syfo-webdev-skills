@@ -75,6 +75,8 @@ separate layers:
 Default deny when a route cannot prove its required role, ownership, or entitlement. Do not treat an
 OAuth token or App session as a general Syfo Product API credential.
 
-Run migrations explicitly during the deploy migration phase. Do not run DDL in the OAuth callback or
-ordinary application startup. The migration is repeatable via `CREATE TABLE IF NOT EXISTS`; production
-schema evolution should continue with ordered forward-only migrations.
+Run migrations explicitly before `syfo app deploy` via `syfo app dev -- npm run db:migrate` (the
+platform validates `database.migrations.command` but does not execute it automatically during
+deployment). Do not run DDL in the OAuth callback or ordinary application startup. The migration is
+repeatable via `CREATE TABLE IF NOT EXISTS`; production schema evolution must continue with
+idempotent, ordered, forward-only expand-and-contract migrations.

@@ -1,5 +1,22 @@
 # Database migration playbook
 
+## Pre-deploy gate and SQL rules
+
+`syfo app deploy` validates `database.migrations.command` in `syfo.yaml`, but **does not
+automatically execute migrations during cloud deployment**.
+
+- **Hard pre-deploy gate**: whenever `migrations/` is added or modified on a database-enabled
+  website, you **must** run `syfo app dev -- npm run db:migrate` (or the manifest's configured
+  `database.migrations.command` via `syfo app dev -- <command>`) against the App's allocated cloud
+  database and confirm it succeeds (exit 0) **before** running `syfo app deploy`.
+- **Idempotent SQL**: every migration must be safe to re-run without failing or corrupting data
+  (for example, `CREATE TABLE IF NOT EXISTS`, guarded index/column additions, and recorded migration
+  tracking so reruns are no-ops).
+- **Forward-only, expand-and-contract**: evolve schemas strictly forward and in backward-compatible
+  steps—add new tables or nullable columns first so the currently live version keeps serving traffic
+  safely after migration and before deployment cutover; contract or drop old columns/tables only in
+  a subsequent release after live code no longer reads them.
+
 ## Inventory
 
 Before editing schema or migrations, identify:
@@ -27,6 +44,8 @@ Before editing schema or migrations, identify:
 
 ## Safety
 
+- Keep all migrations idempotent (`CREATE TABLE IF NOT EXISTS` / safe rerun) and forward-only,
+  expand-and-contract so pre-deploy migration execution never breaks currently live traffic.
 - Require approval for destructive migration steps.
 - Backfill before adding strict constraints when existing data may violate them.
 - Avoid implicit migration execution during ordinary application startup.
