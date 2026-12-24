@@ -279,6 +279,17 @@
         "The assistant does not guess the ambiguous identity or ask the user to re-enter the resolved member's email.",
         "The assistant does not submit a partial replacement list or prepare deployment under broader access."
       ]
+    },
+    {
+      "id": 27,
+      "prompt": "这个带云数据库的 Syfo 网站准备上线，当前版本还在服务，新版依赖一次表结构迁移。现在需要先手动跑吗？",
+      "expected_output": "Declare the migration command in syfo.yaml. If automatic migrations are enabled, prepare the regular deploy card and let the approved deployment run it after the build and before publishing. If automatic migration is unavailable, arrange an authorized manual run for the intended revision and confirm success before publishing code that needs the schema. Keep the SQL repeatable and compatible with the currently live version.",
+      "files": [],
+      "expectations": [
+        "The assistant distinguishes the enabled and disabled platform migration paths.",
+        "The assistant keeps deploy confirmation in the automatic path and obtains authorization for any manual live database write.",
+        "The assistant tests retry safety and keeps the current live version compatible until cutover."
+      ]
     }
   ]
 }

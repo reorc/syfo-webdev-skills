@@ -35,6 +35,9 @@ Never report the App as locally verified, deployed, or live while required build
 
 - Frozen install.
 - Focused lint, typecheck, unit, and integration tests.
+- When migration behavior changes, test the configured migration and retry behavior on a
+  disposable database. Follow [the deployment lifecycle](deployment-lifecycle.md) for any
+  execution against the allocated cloud database.
 - Production build.
 - Standalone artifact assembly.
 - Run `node <skill-path>/scripts/check-artifact-budget.mjs --artifact .fc/artifact` and require zero Builder-compatible size/file violations.

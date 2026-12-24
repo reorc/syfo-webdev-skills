@@ -27,11 +27,10 @@ syfo app validate --json
 ```
 
 For Next.js 16+, `typegen` must run `next typegen`; bare `tsc --noEmit` does not validate generated
-route signatures. For database-enabled websites, additionally run:
-
-```bash
-syfo app dev -- npm run db:migrate
-```
+route signatures. For database-enabled websites, test the configured migration and retry
+behavior on a disposable database when migration behavior changes. For the actual deployment,
+follow [the deployment lifecycle](deployment-lifecycle.md). Local validation does not authorize a
+write to the allocated cloud database.
 
 Run focused development-server, HTTP, and browser smoke when behavior changed. `fast` deliberately
 does not cover the production bundle, standalone artifact, artifact budget, production server,

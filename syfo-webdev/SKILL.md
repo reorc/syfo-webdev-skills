@@ -266,11 +266,15 @@ node <skill-path>/scripts/doctor.mjs --json
 
 2. Verify one lock file, exact npm 10 pin for official templates, Node compatibility, `output: standalone`, `.fc/artifact`, `/healthz`, App icons, and secret-free `syfo.yaml`.
 3. Keep `database.required: false` for `site+none`; do not exercise migrations or request database credentials.
-4. For `app+tidb`, validate migrations only through the allocated App environment and never print connection values.
+4. For `app+tidb`, declare the migration command in `database.migrations.command`. Test repeatable,
+   forward-only migrations against a disposable database. For a deployment with automatic
+   migrations enabled, the platform runs the command after human confirmation and a successful
+   build, before the new version goes live. Follow `references/deployment-lifecycle.md` for rollout
+   status, manual migration authorization, and failures. See `references/database-migration.md`
+   for SQL rules.
 5. In `fast` mode, run the frozen install, lint, tests, and typecheck. For Next.js 16+, run
    `npm run typegen` immediately before `npm run typecheck`. Run relevant development-server,
-   HTTP, and browser smoke when behavior changed. For a database-enabled website, run migrations
-   through `syfo app dev -- npm run db:migrate`.
+   HTTP, and browser smoke when behavior changed.
 6. In `production` or `diagnostic_exception` mode, additionally run the production build,
    standalone artifact assembly, artifact budget, representative production-server smoke, and
    Linux AMD64 validation when architecture-sensitive.
@@ -318,6 +322,8 @@ Report:
   the server-side App authorization boundary. State any human access-policy action still pending.
 - Selected validation mode and why it applied.
 - Immutable source revision and checks actually run.
+- For a database-enabled website, the migration command, evidence of any execution, and any
+  pending migration or authorization. Keep connection values out of the report.
 - Checks intentionally skipped, especially production bundle, standalone artifact, artifact
   budget, production-server smoke, full static generation, Linux target validation, and browser
   acceptance.
