@@ -8,13 +8,19 @@ from another.
 | --- | --- | --- |
 | `initialized` | Local binding exists; `owner` may be `null` | Implement and validate the App |
 | `validated` | Local checks and `syfo app validate --json` pass | Commit and push immutable source |
-| `source_ready` | Clean pushed commit SHA exists | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
+| `source_ready` | Clean pushed commit SHA exists on the repository's configured default branch | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
 | `awaiting_confirmation` | Deploy/action-card identifiers and intended commit recorded | Wait for human confirmation and Hosted App notifications |
 | `building` / `publishing` | A pushed deployment notification reports a non-terminal state | Wait for the pushed terminal result; do not poll or register a watch |
 | `failed` | Structured failure stage/code is available | Follow the failure branch below |
 | `active` | Intended commit is the live version | Re-read access policy, then run production acceptance |
 
-## Pre-deploy database migrations
+## Default-branch source gate
+
+The deployment API accepts a commit only when the exact commit is reachable from the repository's
+configured default branch. A commit that exists only on a feature branch or tag is rejected, even when
+it is otherwise cloneable. Develop on agent-namespaced branches as needed, then merge to the default
+branch before preparing deployment. Historical commits on the default branch remain valid for the
+existing rollback flow. The CLI's legacy `--git-ref` option is not a deployment-source override.
 
 For a TiDB-backed App, declare `database.required: true` and set
 `database.migrations.command` in `syfo.yaml`, for example `npm run db:migrate`. When automatic
