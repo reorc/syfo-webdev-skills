@@ -1,24 +1,19 @@
 # Database migration playbook
 
-## Pre-deploy gate and SQL rules
+## Pre-deploy migration and SQL rules
 
-`syfo app deploy` validates `database.migrations.command` in `syfo.yaml`, but **does not
-automatically execute migrations during cloud deployment**.
+Follow [the deployment lifecycle](deployment-lifecycle.md) for automatic migrations and the
+authorized manual path. Keep `database.migrations.command` aligned with the repository's actual
+migration script and ensure it can run with the platform's database environment.
 
-- **Hard pre-deploy gate**: before **every** `syfo app deploy` on a database-enabled website (even
-  when the current commit did not touch `migrations/`, to cover first deploys, earlier unapplied
-  migrations, or rebound databases), you **must** run `syfo app dev -- npm run db:migrate` (or the
-  manifest's configured `database.migrations.command` via `syfo app dev -- <command>`) against the
-  App's allocated cloud database and confirm it succeeds (exit 0).
-- **Idempotent SQL**: TiDB DDL statements are not transactional—if a multi-statement migration
-  fails partway through, earlier statements remain applied. Write every migration so rerunning it is
-  a safe no-op without relying on a tracking table to mask non-idempotent DDL (for example,
-  `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`,
-  `CREATE INDEX IF NOT EXISTS`, and `DROP ... IF EXISTS`).
-- **Forward-only, expand-and-contract**: evolve schemas strictly forward and in backward-compatible
-  steps—add new tables or nullable columns first so the currently live version keeps serving traffic
-  safely after migration and before deployment cutover; contract or drop old columns/tables only in
-  a subsequent release after live code no longer reads them.
+- **Idempotent SQL**. A multi-statement TiDB migration can leave earlier DDL applied when a later
+  statement fails. Make retries safe even if the migration has yet to be recorded as complete.
+  Use TiDB-compatible guards such as `CREATE TABLE IF NOT EXISTS`,
+  `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and `DROP ... IF EXISTS`
+  where applicable. Make backfills repeatable too.
+- **Forward-only, expand-and-contract**. Add new tables or nullable columns while the currently
+  live version still serves traffic. Backfill and switch consumers before tightening constraints
+  or removing old structures in a later release.
 
 ## Inventory
 
@@ -40,15 +35,14 @@ Before editing schema or migrations, identify:
 5. Add repository contract tests.
 6. Run against disposable local TiDB.
 7. Run against disposable TiDB Cloud over TLS when available.
-8. For a Syfo Hosted App, run migrations twice and contract/seed checks through
-   `syfo app dev -- <command>` against the App's allocated canonical database
-   binding. Reject missing or stub bindings and do not print connection values.
+8. Verify the App's allocated database binding for release. If a live manual migration is
+   needed, follow the deployment lifecycle and use the authorized command once for the intended
+   revision. Run repeatability and seed checks on disposable databases. Keep connection values
+   out of logs and reports.
 9. Remove obsolete runtime dependencies only after behavior matches.
 
 ## Safety
 
-- Keep all migrations idempotent (`CREATE TABLE IF NOT EXISTS` / safe rerun) and forward-only,
-  expand-and-contract so pre-deploy migration execution never breaks currently live traffic.
 - Require approval for destructive migration steps.
 - Backfill before adding strict constraints when existing data may violate them.
 - Avoid implicit migration execution during ordinary application startup.

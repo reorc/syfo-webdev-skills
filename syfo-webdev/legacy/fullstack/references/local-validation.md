@@ -35,7 +35,9 @@ Never report the App as locally verified, deployed, or live while required build
 
 - Frozen install.
 - Focused lint, typecheck, unit, and integration tests.
-- Before every `syfo app deploy`, run `syfo app dev -- npm run db:migrate` (or the manifest's `database.migrations.command`) against the allocated cloud database and confirm exit 0 (`syfo app deploy` does not auto-run migrations). Keep migration SQL idempotent (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `DROP ... IF EXISTS`) and forward-only, expand-and-contract.
+- When migration behavior changes, test the configured migration and retry behavior on a
+  disposable database. Follow [the deployment lifecycle](deployment-lifecycle.md) for any
+  execution against the allocated cloud database.
 - Production build.
 - Standalone artifact assembly.
 - Run `node <skill-path>/scripts/check-artifact-budget.mjs --artifact .fc/artifact` and require zero Builder-compatible size/file violations.

@@ -2,94 +2,45 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const read = (relPath) => readFile(new URL(relPath, import.meta.url), 'utf8');
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+const skillPath = './syfo-webdev';
 
-const [
-  skill,
-  deployment,
-  dbMigration,
-  localValidation,
-  authReadme,
-  legacyMaintenance,
-  legacyDeployment,
-  legacyDbMigration,
-  legacyLocalValidation,
-  legacyAuthReadme,
-] = await Promise.all([
-  read('./syfo-webdev/SKILL.md'),
-  read('./syfo-webdev/references/deployment-lifecycle.md'),
-  read('./syfo-webdev/references/database-migration.md'),
-  read('./syfo-webdev/references/local-validation.md'),
-  read('./syfo-webdev/assets/syfo-auth/README.md'),
-  read('./syfo-webdev/references/legacy-app-maintenance.md'),
-  read('./syfo-webdev/legacy/fullstack/references/deployment-lifecycle.md'),
-  read('./syfo-webdev/legacy/fullstack/references/database-migration.md'),
-  read('./syfo-webdev/legacy/fullstack/references/local-validation.md'),
-  read('./syfo-webdev/legacy/fullstack/assets/syfo-auth/README.md'),
-]);
-
-test('unified Skill enforces pre-deploy migration gate before every deploy and SQL compatibility rules', () => {
-  assert.match(skill, /does not automatically execute migrations during cloud deployment/);
-  assert.match(skill, /hard pre-deploy gate before every deploy/i);
-  assert.match(skill, /before every `syfo app deploy`[\s\S]*syfo app dev -- npm run db:migrate/);
-  assert.match(skill, /idempotent/i);
-  assert.match(skill, /CREATE TABLE IF NOT EXISTS/);
-  assert.match(skill, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/);
-  assert.match(skill, /forward-only, expand-and-contract/i);
-  assert.match(skill, /For a database-enabled website, confirmation that `syfo app dev -- npm run db:migrate`/);
+test('the skill explains when the approved deployment runs a migration', async () => {
+  const skill = await read(`${skillPath}/SKILL.md`);
+  assert.match(skill, /declare the migration command in `database\.migrations\.command`/);
+  assert.match(skill, /automatic\s+migrations enabled,[\s\S]*?after human confirmation and a successful\s+build, before the new version goes live/);
+  assert.match(skill, /Keep `database\.required: false` for `site\+none`; do not exercise migrations/);
+  assert.match(skill, /evidence of any execution, and any\s+pending migration or authorization/);
 });
 
-test('unified deployment, migration, and local-validation references align on pre-deploy migration gate', () => {
-  for (const [label, content] of [
-    ['deployment-lifecycle.md', deployment],
-    ['database-migration.md', dbMigration],
-    ['local-validation.md', localValidation],
-  ]) {
-    assert.match(content, /syfo app dev -- npm run db:migrate/, `${label} must require syfo app dev -- npm run db:migrate`);
-    assert.match(content, /before \*\*every\*\* `syfo app deploy`/i, `${label} must require pre-deploy migration before every deploy`);
-    assert.match(content, /idempotent/i, `${label} must require idempotent SQL`);
-    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS`);
-    assert.match(content, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/, `${label} must include TiDB ADD COLUMN IF NOT EXISTS`);
-    assert.match(content, /CREATE INDEX IF NOT EXISTS/, `${label} must include TiDB CREATE INDEX IF NOT EXISTS`);
-    assert.match(content, /DROP \.\.\. IF EXISTS/, `${label} must include DROP ... IF EXISTS`);
-    assert.match(content, /forward-only, expand-and-contract/i, `${label} must require forward-only expand-and-contract SQL`);
-  }
-  assert.match(deployment, /## Pre-deploy database migration gate/);
-  assert.match(dbMigration, /## Pre-deploy gate and SQL rules/);
-  assert.match(dbMigration, /TiDB DDL statements are not transactional/);
-  assert.doesNotMatch(dbMigration, /recorded migration tracking so reruns are no-ops/);
-});
+for (const directory of [skillPath, `${skillPath}/legacy/fullstack`]) {
+  test(`${directory} keeps deploy and manual live migration authorization distinct`, async () => {
+    const lifecycle = await read(`${directory}/references/deployment-lifecycle.md`);
+    assert.match(lifecycle, /When automatic\s+migrations are enabled,[\s\S]*?after human confirmation and a successful build, before publishing/);
+    assert.match(lifecycle, /A migration failure blocks publication/);
+    assert.match(lifecycle, /Prepare the normal deploy card without an\s+extra manual run/);
+    assert.match(lifecycle, /automatic migrations are unavailable or disabled and the release needs unapplied schema\s+changes, arrange an authorized manual run/);
+    assert.match(lifecycle, /exact\s+deployment revision and run the manifest command through `syfo app dev -- <command>` against the\s+allocated database/);
+    assert.match(lifecycle, /Preparing a deploy card and running local checks do not authorize a live\s+database write/);
+    assert.match(lifecycle, /hosted_app_migration_failed[\s\S]*?hosted_app_migration_timeout[\s\S]*?partially applied DDL/);
+  });
 
-test('syfo-auth READMEs require explicit pre-deploy migration instead of a platform deploy migration phase', () => {
-  for (const [label, content] of [
-    ['assets/syfo-auth/README.md', authReadme],
-    ['legacy/fullstack/assets/syfo-auth/README.md', legacyAuthReadme],
-  ]) {
-    assert.doesNotMatch(content, /during the deploy migration phase/i, `${label} must not claim an automatic deploy migration phase`);
-    assert.match(content, /before `syfo app deploy` via `syfo app dev -- npm run db:migrate`/);
-    assert.match(content, /idempotent, ordered, forward-only expand-and-contract/);
-  }
-});
-
-test('legacy fullstack references enforce the same pre-deploy migration gate and SQL rules', () => {
-  assert.match(legacyMaintenance, /does not automatically execute `database\.migrations\.command`/);
-  assert.match(legacyMaintenance, /before every `syfo app deploy`[\s\S]*syfo app dev -- npm run db:migrate/);
-  assert.match(legacyMaintenance, /idempotent and forward-only, expand-and-contract/);
-
-  for (const [label, content] of [
-    ['legacy/fullstack/references/deployment-lifecycle.md', legacyDeployment],
-    ['legacy/fullstack/references/database-migration.md', legacyDbMigration],
-    ['legacy/fullstack/references/local-validation.md', legacyLocalValidation],
-  ]) {
-    assert.match(content, /syfo app dev -- npm run db:migrate/, `${label} must require syfo app dev -- npm run db:migrate`);
-    assert.match(content, /before (?:\*\*)?every(?:\*\*)? `syfo app deploy`/i, `${label} must require pre-deploy migration before every deploy`);
-    assert.match(content, /idempotent/i, `${label} must require idempotent SQL`);
-    assert.match(content, /CREATE TABLE IF NOT EXISTS/, `${label} must include CREATE TABLE IF NOT EXISTS`);
-    assert.match(content, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/, `${label} must include TiDB ADD COLUMN IF NOT EXISTS`);
-    assert.match(content, /CREATE INDEX IF NOT EXISTS/, `${label} must include TiDB CREATE INDEX IF NOT EXISTS`);
-    assert.match(content, /DROP \.\.\. IF EXISTS/, `${label} must include DROP ... IF EXISTS`);
-    assert.match(content, /forward-only, expand-and-contract/i, `${label} must require forward-only expand-and-contract SQL`);
-  }
-  assert.match(legacyDbMigration, /TiDB DDL statements are not transactional/);
-  assert.doesNotMatch(legacyDbMigration, /recorded migration tracking so reruns are no-ops/);
-});
+  test(`${directory} documents retry-safe migrations and disposable validation`, async () => {
+    const [migration, validation, auth] = await Promise.all([
+      read(`${directory}/references/database-migration.md`),
+      read(`${directory}/references/local-validation.md`),
+      read(`${directory}/assets/syfo-auth/README.md`),
+    ]);
+    assert.match(migration, /can leave earlier DDL applied when a later\s+statement fails/);
+    assert.match(migration, /CREATE TABLE IF NOT EXISTS/);
+    assert.match(migration, /ALTER TABLE \.\.\. ADD COLUMN IF NOT EXISTS/);
+    assert.match(migration, /CREATE INDEX IF NOT EXISTS/);
+    assert.match(migration, /DROP \.\.\. IF EXISTS/);
+    assert.match(migration, /Forward-only, expand-and-contract/);
+    assert.match(migration, /Backfill and switch consumers before tightening constraints/);
+    assert.match(migration, /Run repeatability and seed checks on disposable databases/);
+    assert.match(validation, /disposable database/);
+    assert.match(validation, /deployment-lifecycle\.md/);
+    assert.match(auth, /With automatic migrations enabled,\s+the approved deployment runs it before the new version goes live/);
+  });
+}

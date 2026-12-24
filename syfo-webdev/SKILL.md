@@ -266,11 +266,15 @@ node <skill-path>/scripts/doctor.mjs --json
 
 2. Verify one lock file, exact npm 10 pin for official templates, Node compatibility, `output: standalone`, `.fc/artifact`, `/healthz`, App icons, and secret-free `syfo.yaml`.
 3. Keep `database.required: false` for `site+none`; do not exercise migrations or request database credentials.
-4. For `app+tidb`, validate migrations only through the allocated App environment and never print connection values. Because `syfo app deploy` validates `database.migrations.command` in `syfo.yaml` but **does not automatically execute migrations during cloud deployment**, treat migration execution as a **hard pre-deploy gate before every deploy**: before every `syfo app deploy` on a database-enabled website, you **must** run `syfo app dev -- npm run db:migrate` (or the manifest's configured `database.migrations.command` via `syfo app dev -- <command>`) against the allocated cloud database and confirm it exits 0. Every migration SQL file must be **idempotent** (for example, `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `DROP ... IF EXISTS`) so reruns are safe no-ops, and **forward-only, expand-and-contract** (add new tables or nullable columns first without breaking currently live traffic; drop or tighten old structures only in a later release). See `references/database-migration.md`.
+4. For `app+tidb`, declare the migration command in `database.migrations.command`. Test repeatable,
+   forward-only migrations against a disposable database. For a deployment with automatic
+   migrations enabled, the platform runs the command after human confirmation and a successful
+   build, before the new version goes live. Follow `references/deployment-lifecycle.md` for rollout
+   status, manual migration authorization, and failures. See `references/database-migration.md`
+   for SQL rules.
 5. In `fast` mode, run the frozen install, lint, tests, and typecheck. For Next.js 16+, run
    `npm run typegen` immediately before `npm run typecheck`. Run relevant development-server,
-   HTTP, and browser smoke when behavior changed. For a database-enabled website, run
-   `syfo app dev -- npm run db:migrate` and confirm exit 0 before every `syfo app deploy`.
+   HTTP, and browser smoke when behavior changed.
 6. In `production` or `diagnostic_exception` mode, additionally run the production build,
    standalone artifact assembly, artifact budget, representative production-server smoke, and
    Linux AMD64 validation when architecture-sensitive.
@@ -318,7 +322,8 @@ Report:
   the server-side App authorization boundary. State any human access-policy action still pending.
 - Selected validation mode and why it applied.
 - Immutable source revision and checks actually run.
-- For a database-enabled website, confirmation that `syfo app dev -- npm run db:migrate` (or the manifest's `database.migrations.command`) ran and exited 0 against the allocated cloud database before deployment preparation.
+- For a database-enabled website, the migration command, evidence of any execution, and any
+  pending migration or authorization. Keep connection values out of the report.
 - Checks intentionally skipped, especially production bundle, standalone artifact, artifact
   budget, production-server smoke, full static generation, Linux target validation, and browser
   acceptance.

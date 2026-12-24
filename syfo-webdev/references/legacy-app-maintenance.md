@@ -58,7 +58,9 @@ Use the maintained resources under `legacy/fullstack/`:
 - `templates/syfo.nextjs-fullstack.yaml` and `templates/healthz-route.ts` for the existing artifact shape.
 - `scripts/assemble-next-standalone.mjs`, `scripts/doctor.mjs`, `scripts/smoke-server.mjs`, and `scripts/smoke-cloud-access.mjs` for legacy-specific assembly and checks.
 
-Preserve the standalone Node entrypoint, stateless FC assumptions, health route, bounded database connections, and repeatable migrations. Because `syfo app deploy` does not automatically execute `database.migrations.command`, before every `syfo app deploy` you must run `syfo app dev -- npm run db:migrate` (or the manifest's migration command) and confirm exit 0; keep all migration SQL idempotent and forward-only, expand-and-contract.
+Preserve the standalone Node entrypoint, stateless FC assumptions, health route, bounded database
+connections, and repeatable migrations. Follow the [fullstack deployment lifecycle](../legacy/fullstack/references/deployment-lifecycle.md)
+for automatic migrations and authorized manual runs.
 
 ## Scope and deployment
 

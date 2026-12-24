@@ -7,29 +7,33 @@ from another.
 | State | Evidence | Next action |
 | --- | --- | --- |
 | `initialized` | Local binding exists; `owner` may be `null` | Implement and validate the App |
-| `validated` | Local checks, pre-deploy migrations, and `syfo app validate --json` pass | Commit and push immutable source |
-| `source_ready` | Clean pushed commit SHA exists and `syfo app dev -- npm run db:migrate` has succeeded before this deploy | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
+| `validated` | Local checks and `syfo app validate --json` pass | Commit and push immutable source |
+| `source_ready` | Clean pushed commit SHA exists | Run `syfo app deploy --target "<reply-target>" --json` unless preparation is explicitly excluded |
 | `awaiting_confirmation` | Deploy/action-card identifiers and intended commit recorded | Wait for human confirmation |
 | `building` / `publishing` | Status or version reports a non-terminal state | Poll status and versions |
 | `failed` | Structured failure stage/code is available | Follow the failure branch below |
 | `active` | Intended commit is the live version | Read access policy, then run production acceptance |
 
-## Pre-deploy database migration gate
+## Pre-deploy database migrations
 
-`syfo app deploy` validates `database.migrations.command` in `syfo.yaml`, but **the platform does
-not automatically execute migrations during cloud deployment**.
+For a TiDB-backed App, declare `database.required: true` and set
+`database.migrations.command` in `syfo.yaml`, for example `npm run db:migrate`. When automatic
+migrations are enabled, the platform runs that command from the deployment commit against the
+App's allocated database after human confirmation and a successful build, before publishing the
+new version. A migration failure blocks publication. Prepare the normal deploy card without an
+extra manual run. Database-free Apps skip migrations.
 
-- **Hard pre-deploy prerequisite**: before **every** `syfo app deploy` (not only when `migrations/`
-  was edited in the current commit—this prevents missing prior unapplied migrations, first-deploy
-  schemas, or rebound databases), you **must** run `syfo app dev -- npm run db:migrate` (matching
-  `database.migrations.command` in `syfo.yaml`) against the App's allocated cloud database and
-  confirm exit 0. Do not prepare or confirm a deploy card when code depends on unapplied schema
-  changes.
-- **SQL compatibility rules**: keep every migration **idempotent** (`CREATE TABLE IF NOT EXISTS`,
-  `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `DROP ... IF EXISTS`)
-  so reruns are safe no-ops, and **forward-only, expand-and-contract** (add new tables or nullable
-  columns first so live traffic continues serving safely before deployment cutover; remove or
-  tighten legacy schema only in a later release).
+When automatic migrations are unavailable or disabled and the release needs unapplied schema
+changes, arrange an authorized manual run before preparing the deploy card. Ensure the person
+authorizing it understands that `syfo app dev` can connect to the live App database. Use the exact
+deployment revision and run the manifest command through `syfo app dev -- <command>` against the
+allocated database, or have the authorized owner run it. Confirm exit 0 before proceeding. If
+the mode is unclear and the release depends on new schema, verify it with the owner or platform
+operator before preparing the deploy card. Preparing a deploy card and running local checks do not authorize a live
+database write.
+
+Follow [the database migration playbook](database-migration.md) for idempotent, forward-only
+expand-and-contract SQL that stays compatible with the currently live version.
 
 ## Preparing and replacing deploy cards
 
@@ -105,8 +109,10 @@ commands or creating more work to obtain status.
   billing, confirmation, worker readiness, repository preflight, and database preflight.
 - `build`: `buildId` exists and the build failed. Use Build Service logs and deterministic failure
   codes.
-- `publish`: the build succeeded but FC publication, health, database/runtime activation, or domain
-  activation failed. Inspect provider/publication diagnostics and preserve the build identity.
+- `publish`: the build succeeded. For `hosted_app_migration_failed` or
+  `hosted_app_migration_timeout`, inspect the recorded operation and its redacted migration
+  diagnostic. Check for partially applied DDL before arranging a retry. For FC, health, runtime,
+  or domain failures, inspect publication diagnostics and preserve the build identity.
 
 Record the deploy response's `operationId`, `actionCardId`, intended commit, App ID, and version when
 present. Reuse that identity through confirmation, polling, terminal verification, and reporting;
