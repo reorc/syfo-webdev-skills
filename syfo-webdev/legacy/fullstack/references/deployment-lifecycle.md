@@ -22,6 +22,8 @@ on agent-namespaced branches as needed, then merge to the default branch before 
 Historical commits on the default branch remain valid for the existing rollback flow. The CLI's
 legacy `--git-ref` option is not a deployment-source override.
 
+## Pre-deploy database migrations
+
 For a TiDB-backed App, declare `database.required: true` and set
 `database.migrations.command` in `syfo.yaml`, for example `npm run db:migrate`. When automatic
 migrations are enabled, the platform runs that command from the deployment commit against the
