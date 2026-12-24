@@ -215,6 +215,11 @@ Classify requested scope:
 
 For `deploy_ready` and `deploy_authorized`, follow `references/deployment-lifecycle.md`. An explicit “do not deploy yet,” “no approval cards,” or local/source-only constraint suppresses automatic card preparation; a request specifically to prepare a card still permits preparation. Otherwise, absence of a separate deploy request is not a reason to stop before the card. Actual deployment always requires human card confirmation. Preparation can run remote preflight and create persistent records and notifications; it is not a read-only action.
 
+Deploy only a commit reachable from the repository's configured default branch. Agents may develop on
+separate branches, but merge the intended commit into the default branch before preparing deployment.
+The deployment check accepts historical commits on that branch and rejects commits reachable only from
+feature branches or tags. The CLI's legacy `--git-ref` option does not select a deployment source.
+
 For UI work, select the smallest appropriate frontend/design/browser capability set available in the current environment. Preserve existing design when requested.
 
 ## Multi-agent source collaboration

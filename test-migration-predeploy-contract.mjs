@@ -13,6 +13,18 @@ test('the skill explains when the approved deployment runs a migration', async (
   assert.match(skill, /evidence of any execution, and any\s+pending migration or authorization/);
 });
 
+test('the skill requires deployment commits to be on the repository default branch', async () => {
+  const [skill, lifecycle] = await Promise.all([
+    read(`${skillPath}/SKILL.md`),
+    read(`${skillPath}/references/deployment-lifecycle.md`),
+  ]);
+  assert.match(skill, /Deploy only a commit reachable from the repository's configured default branch/);
+  assert.match(skill, /rejects commits reachable only from[\s\S]*feature branches or tags/);
+  assert.match(lifecycle, /exact commit is reachable from the repository's\s+configured default branch/);
+  assert.match(lifecycle, /Historical commits on the default branch remain valid/);
+  assert.match(lifecycle, /`--git-ref` option is not a deployment-source override/);
+});
+
 for (const directory of [skillPath, `${skillPath}/legacy/fullstack`]) {
   test(`${directory} keeps deploy and manual live migration authorization distinct`, async () => {
     const lifecycle = await read(`${directory}/references/deployment-lifecycle.md`);
